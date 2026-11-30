@@ -31,6 +31,14 @@
 
 5173 不要改 `VIKNOW_TOOL_BRIDGE` 去抢 demo 的 `:18276`。integration 镜像/知识库与 demo 不是同一份。
 
+`integration-api` / `integration-ui` 重建后，容器内 `/tmp` 上的 tools gateway 会丢，host `:18278` 变 502。下面这些一般还在：DSH runner `:15179`、demo `:18276`、storage `:15219`、HyperRAG 数据卷。恢复：
+
+```bash
+bash /home/cursor-agent/h2d-annot/start-integration-tools-gateway.sh
+```
+
+新镜像里 `python -m viknow_platform` 可能是 pid 8 而不是 7；`demo_tools_gateway.py` 会扫 `/proc`，不要写死 pid。
+
 ### viknow3 Playground（`:5198`）— 改完必 push + 部署
 
 业务仓 Gitea：`castmeta-research/viknow3`。236 源码目录：`/home/cursor-agent/src/viknow3`。

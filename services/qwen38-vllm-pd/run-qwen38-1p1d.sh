@@ -28,6 +28,7 @@ COMMON=(
   --speculative-config "${SPEC}"
   --enable-auto-tool-choice
   --tool-call-parser qwen3_coder
+  --async-scheduling
   --reasoning-parser qwen3
   --default-chat-template-kwargs '{"enable_thinking":false}'
   --log-error-stack
@@ -92,10 +93,10 @@ start_engine() {
 docker_rm qwen38-p01
 docker_rm qwen38-d23
 
-# P: cap KV like 3.6 3P+1D so GPUs 2–3 stay free; 65536 batched OOM'd with TP2+EP.
-start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.75 \
-  --kv-cache-memory 21474836480 --scheduling-policy fcfs \
-  --max-num-seqs 64 --max-num-batched-tokens 40960
+# P: 40960 batched OOM'd at warmup; ~32k + 18GiB KV cap fits GPU 0–1.
+start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.72 \
+  --kv-cache-memory 19327352832 --scheduling-policy fcfs \
+  --max-num-seqs 64 --max-num-batched-tokens 32768
 
 start_engine qwen38-d23 8513 d 5603 "2,3,0,1" 0.92 \
   --kv-cache-memory 17179869184 \

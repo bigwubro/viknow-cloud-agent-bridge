@@ -93,10 +93,10 @@ start_engine() {
 docker_rm qwen38-p01
 docker_rm qwen38-d23
 
-# P: 40960 batched OOM'd at warmup; ~32k + 18GiB KV cap fits GPU 0–1.
+# P: 40960 warmup OOM, 32768 runtime OOM on large prefill; 28672 + 18GiB KV.
 start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.72 \
   --kv-cache-memory 19327352832 --scheduling-policy fcfs \
-  --max-num-seqs 64 --max-num-batched-tokens 32768
+  --max-num-seqs 64 --max-num-batched-tokens 28672
 
 start_engine qwen38-d23 8513 d 5603 "2,3,0,1" 0.92 \
   --kv-cache-memory 17179869184 \

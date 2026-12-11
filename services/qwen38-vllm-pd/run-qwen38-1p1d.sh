@@ -95,10 +95,11 @@ docker_rm qwen38-d23
 # P: cap KV like 3.6 3P+1D so GPUs 2–3 stay free; 65536 batched OOM'd with TP2+EP.
 start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.75 \
   --kv-cache-memory 21474836480 --scheduling-policy fcfs \
-  --max-num-seqs 64 --max-num-batched-tokens 20480
+  --max-num-seqs 64 --max-num-batched-tokens 40960
 
-start_engine qwen38-d23 8513 d 5603 "2,3,0,1" 0.75 \
-  --max-num-seqs 64 --max-num-batched-tokens 16384
+start_engine qwen38-d23 8513 d 5603 "2,3,0,1" 0.92 \
+  --kv-cache-memory 17179869184 \
+  --max-num-seqs 64 --max-num-batched-tokens 4096
 
 wait_http() {
   local url="$1" n=0

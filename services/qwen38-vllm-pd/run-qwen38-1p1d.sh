@@ -93,10 +93,17 @@ start_engine() {
 docker_rm qwen38-p01
 docker_rm qwen38-d23
 
-# P: 40960 warmup OOM, 32768 runtime OOM on large prefill; 28672 + 18GiB KV.
-start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.72 \
-  --kv-cache-memory 19327352832 --scheduling-policy fcfs \
-  --max-num-seqs 64 --max-num-batched-tokens 28672
+# P: TP2+EP + MTP leaves ~5GiB idle at 18GiB KV / 28k batched → runtime OOM.
+# Cap KV + batched + concurrent prefills; chunk long prompts (threshold applies when >1 req).
+start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.68 \
+  --kv-cache-memory 15032385536 \
+  --scheduling-policy fcfs \
+  --max-num-seqs 32 \
+  --max-num-active-seqs 16 \
+  --max-num-batched-tokens 12288 \
+  --long-prefill-token-threshold 2048 \
+  --long-prefill-token-threshold-adaptive \
+  --max-num-queued-reqs 128
 
 start_engine qwen38-d23 8513 d 5603 "2,3,0,1" 0.92 \
   --kv-cache-memory 17179869184 \

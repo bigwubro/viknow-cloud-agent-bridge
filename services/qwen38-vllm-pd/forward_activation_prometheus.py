@@ -6,6 +6,8 @@ Metrics (scraped on the engine's /metrics endpoint via PROMETHEUS_MULTIPROC_DIR)
 
   viknow_forward_cuda_peak_mib          Histogram — peak MiB (torch.cuda.max_memory_allocated)
   viknow_forward_cuda_peak_delta_mib    Histogram — peak MiB − pre-forward allocated (step activation spike)
+  viknow_forward_cuda_peak_delta_last_mib  Gauge — most recent step's peak_delta
+  viknow_forward_cuda_peak_delta_max_mib   Gauge — highest peak_delta since worker start
   viknow_forward_batched_tokens         Histogram — scheduler batched tokens for that forward
   viknow_forward_cuda_alloc_delta_mib   Histogram — post-forward allocated − pre-forward allocated
 
@@ -42,7 +44,7 @@ def _emit(msg: str) -> None:
 def _get_histograms():
     import os
 
-    from prometheus_client import Histogram
+    from prometheus_client import Gauge, Histogram
 
     if not os.environ.get("PROMETHEUS_MULTIPROC_DIR"):
         _emit(
@@ -66,7 +68,9 @@ def _get_histograms():
         "viknow_forward_batched_tokens",
         "total_num_scheduled_tokens for the forward where peak was measured",
         labelnames=("tp_rank",),
-        buckets=(1, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 12288, 16384, 32768),
+        buckets=(
+            1, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 12288, 16384, 20000, 32768,
+        ),
     )
     delta = Histogram(
         "viknow_forward_cuda_alloc_delta_mib",
@@ -74,23 +78,51 @@ def _get_histograms():
         labelnames=("tp_rank",),
         buckets=(0, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096),
     )
-    return peak, peak_delta, tokens, delta
+    # liveall: last step on each worker. max: high-water since that process started.
+    last = Gauge(
+        "viknow_forward_cuda_peak_delta_last_mib",
+        "Most recent forward peak_delta (max_memory_allocated − pre-forward baseline), MiB",
+        labelnames=("tp_rank",),
+        multiprocess_mode="liveall",
+    )
+    high = Gauge(
+        "viknow_forward_cuda_peak_delta_max_mib",
+        "Highest peak_delta since this worker process started, MiB",
+        labelnames=("tp_rank",),
+        multiprocess_mode="max",
+    )
+    return peak, peak_delta, tokens, delta, last, high
 
 
 _peak_hist = _peak_delta_hist = _tok_hist = _delta_hist = None
+_last_gauge = _max_gauge = None
+_hwm: dict[int, float] = {}
 
 
 def _observe(
     tp_rank: int, num_toks: int, peak_mib: float, peak_delta_mib: float, delta_mib: float
 ) -> None:
-    global _peak_hist, _peak_delta_hist, _tok_hist, _delta_hist
+    global _peak_hist, _peak_delta_hist, _tok_hist, _delta_hist, _last_gauge, _max_gauge
     if _peak_hist is None:
-        _peak_hist, _peak_delta_hist, _tok_hist, _delta_hist = _get_histograms()
+        (
+            _peak_hist,
+            _peak_delta_hist,
+            _tok_hist,
+            _delta_hist,
+            _last_gauge,
+            _max_gauge,
+        ) = _get_histograms()
     labels = {"tp_rank": str(tp_rank)}
+    peak_delta_mib = max(0.0, peak_delta_mib)
     _peak_hist.labels(**labels).observe(peak_mib)
-    _peak_delta_hist.labels(**labels).observe(max(0.0, peak_delta_mib))
+    _peak_delta_hist.labels(**labels).observe(peak_delta_mib)
     _tok_hist.labels(**labels).observe(float(num_toks))
     _delta_hist.labels(**labels).observe(max(0.0, delta_mib))
+    _last_gauge.labels(**labels).set(peak_delta_mib)
+    prev = _hwm.get(tp_rank, 0.0)
+    if peak_delta_mib >= prev:
+        _hwm[tp_rank] = peak_delta_mib
+        _max_gauge.labels(**labels).set(peak_delta_mib)
 
 
 def _patch_gpu_model_runner(mod) -> None:

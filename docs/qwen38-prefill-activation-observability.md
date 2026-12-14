@@ -35,7 +35,35 @@ python3 /path/to/observe-prefill-activation.py \
   `ΔKV ≈ Δ(kv_cache_usage_perc) × 14GiB`（固定 KV 上限时）。
 - Grafana 上可把 DCGM 与 `rate(vllm:iteration_tokens_total_count[1m])` 同屏，但 scrape 间隔通常 **≥1s**，细于 step 的尖峰会漏，需本脚本或提高 DCGM scrape（仅短时可接受）。
 
-## 方案 B：进程内精确（要重启 P）
+## 方案 A2：进程内真值 + Prometheus（已选实现）
+
+`forward_activation_prometheus.py` 钩住 `GPUModelRunner.execute_model`（仅 `VIKNOW_FORWARD_ACT_MEM=1` 且 `total_num_scheduled_tokens>0`）：
+
+| 指标 | 含义 |
+|------|------|
+| `viknow_forward_cuda_peak_mib{tp_rank}` | 单次 forward 内 `torch.cuda.max_memory_allocated` 峰值（MiB） |
+| `viknow_forward_batched_tokens{tp_rank}` | 同一步的 batched tokens |
+| `viknow_forward_cuda_alloc_delta_mib{tp_rank}` | forward 前后 `memory_allocated` 差 |
+
+**部署（236）：**
+
+1. 把 `forward_activation_prometheus.py` 挂到 `/opt/viknow`（`run-qwen38-1p1d.sh` 已加 volume + `PYTHONPATH`）。
+2. 将 `sitecustomize-forward-act-snippet.py` 内容 **追加** 进 `sitecustomize.py`。
+3. **重建** `qwen38-p01`（`VIKNOW_FORWARD_ACT_MEM=1` 默认仅 P）。
+
+**Grafana 里看「tokens ↔ 激活」：**
+
+- 峰值 P99：`histogram_quantile(0.99, sum(rate(viknow_forward_cuda_peak_mib_bucket[5m])) by (le, tp_rank))`
+- 粗斜率（MiB/1k tokens，全局均值比）：  
+  `(sum(rate(viknow_forward_cuda_peak_mib_sum[10m])) / sum(rate(viknow_forward_cuda_peak_mib_count[10m]))) / (sum(rate(viknow_forward_batched_tokens_sum[10m])) / sum(rate(viknow_forward_batched_tokens_count[10m]))) * 1000`
+
+**读数注意：**
+
+- 含 **整段 execute_model**（含 prepare + forward），不仅是 logits 前最后一层；比 DCGM 接近「每次 forward」真值。
+- `peak_mib` 是该 **TP rank 本地 GPU** 的 allocator 峰值，不是 KV 池字节数；两卡看 `tp_rank=0/1`，引擎级取 `max`。
+- 每步一次 `cuda.synchronize`，有 **轻微** 性能开销；不需要时 `VIKNOW_FORWARD_ACT_MEM=0` 重建容器。
+
+## 方案 B：进程内精确（日志版，未选）
 
 在已有 **`sitecustomize.py`** 里对 `GPUWorker.execute_model` / `GPUModelRunner.execute_model` 打补丁（与 NIXL patch 同路径挂载）：
 

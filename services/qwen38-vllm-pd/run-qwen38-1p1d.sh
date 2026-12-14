@@ -8,6 +8,10 @@ IMAGE="${VLLM_IMAGE:-vllm/vllm-openai:v0.34.0}"
 MODEL_DIR="${MODEL_DIR:-/data/weights/Qwen3.8-Flash-Next-FP8}"
 SERVED="${SERVED_MODEL:-Qwen/Qwen3.6-35B-A3B-FP8}"
 SITE="${SITE_CUSTOMIZE:-/data/wzh/qwen3.6/qwen36-vllm-pd/sitecustomize.py}"
+FORWARD_ACT_PATCH="${FORWARD_ACT_PATCH:-${DIR}/forward_activation_prometheus.py}"
+FORWARD_ACT_ENTRY="${FORWARD_ACT_ENTRY:-${DIR}/docker-entrypoint-forward-act.sh}"
+# Set to 0 to disable per-forward CUDA peak histograms on P (needs container recreate).
+VIKNOW_FORWARD_ACT_MEM="${VIKNOW_FORWARD_ACT_MEM:-1}"
 SPEC='{"method":"mtp","num_speculative_tokens":3}'
 ALL_GPUS=0,1,2,3
 UCX_TLS=sm,self,cuda_ipc,cuda_copy
@@ -41,6 +45,17 @@ start_engine() {
   local name="$1" port="$2" role="$3" nixl_port="$4" cuda_visible="$5" util="$6"
   shift 6
   local extra=("$@")
+  local act_env=()
+  local act_mount=()
+  local docker_entry=()
+  if [[ "$role" == p && "${VIKNOW_FORWARD_ACT_MEM}" != "0" ]]; then
+    act_env=(
+      -e VIKNOW_FORWARD_ACT_MEM=1
+      -e "PROMETHEUS_MULTIPROC_DIR=${PROMETHEUS_MULTIPROC_DIR:-/tmp/viknow-vllm-prom}"
+    )
+    act_mount=(-v "${FORWARD_ACT_ENTRY}:/opt/viknow/entrypoint-forward-act.sh:ro")
+    docker_entry=(--entrypoint /opt/viknow/entrypoint-forward-act.sh)
+  fi
   local kv
   if [[ "$role" == p ]]; then
     kv='{"kv_connector":"NixlConnector","kv_role":"kv_producer","kv_load_failure_policy":"fail","kv_connector_extra_config":{"kv_lease_duration":120,"num_threads":8}}'
@@ -63,7 +78,10 @@ start_engine() {
     -v "${MODEL_DIR}:/model:ro" \
     -v "${SITE}:/usr/lib/python3.12/sitecustomize.py:ro" \
     -v "${SITE}:/usr/lib/python3.13/sitecustomize.py:ro" \
+    -v "${FORWARD_ACT_PATCH}:/opt/viknow/forward_activation_prometheus.py:ro" \
+    "${act_mount[@]}" \
     -e NVIDIA_VISIBLE_DEVICES="${ALL_GPUS}" \
+    -e PYTHONPATH=/opt/viknow \
     -e CUDA_VISIBLE_DEVICES="${cuda_visible}" \
     -e PYTHONUNBUFFERED=1 \
     -e VLLM_USE_DEEP_GEMM=0 \
@@ -81,6 +99,8 @@ start_engine() {
     -e UCX_CUDA_IPC_ENABLE_GET_ZCOPY=on \
     -e UCX_CUDA_IPC_BW=50000MBs \
     -e CUDA_DEVICE_MAX_CONNECTIONS=8 \
+    "${docker_entry[@]}" \
+    "${act_env[@]}" \
     "${IMAGE}" \
     "${COMMON[@]}" \
     --port "${port}" \
@@ -90,8 +110,12 @@ start_engine() {
   echo "started ${name} port=${port} role=${role} cuda_visible=${cuda_visible} nixl=${nixl_port}"
 }
 
-docker_rm qwen38-p01
-docker_rm qwen38-d23
+if [[ "${RESTART_P_ONLY:-}" == "1" ]]; then
+  docker_rm qwen38-p01
+else
+  docker_rm qwen38-p01
+  docker_rm qwen38-d23
+fi
 
 # P: TP2+EP + MTP leaves ~5GiB idle at 18GiB KV / 28k batched → runtime OOM.
 # Cap KV + batched + concurrent prefills; chunk long prompts (threshold applies when >1 req).
@@ -104,6 +128,10 @@ start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.68 \
   --long-prefill-token-threshold 2048 \
   --long-prefill-token-threshold-adaptive \
   --max-num-queued-reqs 128
+
+if [[ "${RESTART_P_ONLY:-}" == "1" ]]; then
+  exit 0
+fi
 
 start_engine qwen38-d23 8513 d 5603 "2,3,0,1" 0.92 \
   --kv-cache-memory 17179869184 \

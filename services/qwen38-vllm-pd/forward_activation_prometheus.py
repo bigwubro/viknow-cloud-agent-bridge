@@ -5,6 +5,7 @@ Enable with environment variable VIKNOW_FORWARD_ACT_MEM=1 (requires container re
 Metrics (scraped on the engine's /metrics endpoint via PROMETHEUS_MULTIPROC_DIR):
 
   viknow_forward_cuda_peak_mib          Histogram — peak MiB (torch.cuda.max_memory_allocated)
+  viknow_forward_cuda_peak_delta_mib    Histogram — peak MiB − pre-forward allocated (step activation spike)
   viknow_forward_batched_tokens         Histogram — scheduler batched tokens for that forward
   viknow_forward_cuda_alloc_delta_mib   Histogram — post-forward allocated − pre-forward allocated
 
@@ -55,6 +56,12 @@ def _get_histograms():
         labelnames=("tp_rank",),
         buckets=(32, 64, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3072, 4096, 6144, 8192),
     )
+    peak_delta = Histogram(
+        "viknow_forward_cuda_peak_delta_mib",
+        "Peak memory_allocated during forward minus pre-forward baseline, MiB",
+        labelnames=("tp_rank",),
+        buckets=(16, 32, 64, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3072, 4096, 6144, 8192),
+    )
     tokens = Histogram(
         "viknow_forward_batched_tokens",
         "total_num_scheduled_tokens for the forward where peak was measured",
@@ -67,18 +74,21 @@ def _get_histograms():
         labelnames=("tp_rank",),
         buckets=(0, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096),
     )
-    return peak, tokens, delta
+    return peak, peak_delta, tokens, delta
 
 
-_peak_hist = _tok_hist = _delta_hist = None
+_peak_hist = _peak_delta_hist = _tok_hist = _delta_hist = None
 
 
-def _observe(tp_rank: int, num_toks: int, peak_mib: float, delta_mib: float) -> None:
-    global _peak_hist, _tok_hist, _delta_hist
+def _observe(
+    tp_rank: int, num_toks: int, peak_mib: float, peak_delta_mib: float, delta_mib: float
+) -> None:
+    global _peak_hist, _peak_delta_hist, _tok_hist, _delta_hist
     if _peak_hist is None:
-        _peak_hist, _tok_hist, _delta_hist = _get_histograms()
+        _peak_hist, _peak_delta_hist, _tok_hist, _delta_hist = _get_histograms()
     labels = {"tp_rank": str(tp_rank)}
     _peak_hist.labels(**labels).observe(peak_mib)
+    _peak_delta_hist.labels(**labels).observe(max(0.0, peak_delta_mib))
     _tok_hist.labels(**labels).observe(float(num_toks))
     _delta_hist.labels(**labels).observe(max(0.0, delta_mib))
 
@@ -113,10 +123,12 @@ def _patch_gpu_model_runner(mod) -> None:
 
         if device is not None:
             torch.cuda.synchronize(device)
+            mem_before_mib = mem_before / (1024.0**2)
             peak_mib = torch.cuda.max_memory_allocated(device) / (1024.0**2)
+            peak_delta_mib = max(0.0, peak_mib - mem_before_mib)
             mem_after = torch.cuda.memory_allocated(device)
             delta_mib = (mem_after - mem_before) / (1024.0**2)
-            _observe(tp_rank, num_toks, peak_mib, delta_mib)
+            _observe(tp_rank, num_toks, peak_mib, peak_delta_mib, delta_mib)
 
         return out
 

@@ -7,7 +7,14 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE="${VLLM_IMAGE:-vllm/vllm-openai:v0.34.0}"
 MODEL_DIR="${MODEL_DIR:-/data/weights/Qwen3.8-Flash-Next-FP8}"
 SERVED="${SERVED_MODEL:-Qwen/Qwen3.6-35B-A3B-FP8}"
-SITE="${SITE_CUSTOMIZE:-/data/wzh/qwen3.6/qwen36-vllm-pd/sitecustomize.py}"
+# Prefer local sitecustomize (NIXL + forward_activation); fall back to wzh tree on 236.
+if [[ -n "${SITE_CUSTOMIZE:-}" ]]; then
+  SITE="${SITE_CUSTOMIZE}"
+elif [[ -f "${DIR}/sitecustomize.py" ]]; then
+  SITE="${DIR}/sitecustomize.py"
+else
+  SITE="/data/wzh/qwen3.6/qwen36-vllm-pd/sitecustomize.py"
+fi
 FORWARD_ACT_PATCH="${FORWARD_ACT_PATCH:-${DIR}/forward_activation_prometheus.py}"
 FORWARD_ACT_ENTRY="${FORWARD_ACT_ENTRY:-${DIR}/docker-entrypoint-forward-act.sh}"
 # Set to 0 to disable per-forward CUDA peak histograms on P (needs container recreate).

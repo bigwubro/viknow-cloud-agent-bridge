@@ -3,6 +3,27 @@
 # All four GPUs visible in both containers for UCX cuda_ipc. Do not force extensible KV:
 # without /dev/nvidia-caps-imex-channels, extensible KV makes same-host NIXL use TCP (~3s/xfer).
 set -euo pipefail
+
+# Default-deny. Every Cloud Agent SSHs in as cursor-agent, so file mode cannot
+# stop another session. The confirm value lives only in the host token file,
+# not in git. Do not create that file, and do not read it unless the user
+# explicitly asked to restart qwen38 in this conversation.
+TOKEN_FILE="${QWEN38_RESTART_TOKEN_FILE:-/home/cursor-agent/.qwen38-restart-token}"
+AUDIT="${QWEN38_RESTART_AUDIT:-/home/cursor-agent/.qwen38-restart-audit.log}"
+_audit() { printf '%s ssh=%s %s\n' "$(date -Is)" "${SSH_CLIENT:-local}" "$*" >>"$AUDIT" 2>/dev/null || true; }
+if [[ ! -f "$TOKEN_FILE" ]]; then
+  _audit "REFUSED missing-token-file"
+  echo "refusing: qwen38 1P1D restart is locked (token file missing)." >&2
+  exit 2
+fi
+_expected="$(tr -d '[:space:]' <"$TOKEN_FILE")"
+if [[ -z "${QWEN38_RESTART_CONFIRM:-}" || "${QWEN38_RESTART_CONFIRM}" != "$_expected" ]]; then
+  _audit "REFUSED bad-confirm"
+  echo "refusing: qwen38 1P1D restart is locked. Ask the operator before setting QWEN38_RESTART_CONFIRM." >&2
+  exit 2
+fi
+unset _expected
+_audit "ALLOWED"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE="${VLLM_IMAGE:-vllm/vllm-openai:v0.34.0}"
 MODEL_DIR="${MODEL_DIR:-/data/weights/Qwen3.8-Flash-Next-FP8}"

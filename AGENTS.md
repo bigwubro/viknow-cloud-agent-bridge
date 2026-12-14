@@ -23,6 +23,7 @@
 ### 禁止
 
 - 不要在本跳板仓库里实现 ViKnow 业务功能
+- 不要重启 qwen38 1P1D（`run-qwen38-1p1d.sh`、`docker rm` `qwen38-p01` / `qwen38-d23`），除非用户在本次对话里明确要求重启或改启动参数。不要创建或读取 `/home/cursor-agent/.qwen38-restart-token` 来绕过脚本锁。
 - 不要改、停、删 `viknow2-test` / private 相关容器
 - 不要 `git push` 到 `main`
 - 不要把密钥、密码、license 写进提交

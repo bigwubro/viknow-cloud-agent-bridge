@@ -55,6 +55,7 @@ chmod 600 ~/.ssh/id_ed25519
 ### 禁止
 
 - 不要在本跳板仓库里实现 ViKnow 业务功能
+- 不要重启 qwen38 1P1D（`run-qwen38-1p1d.sh`、`docker rm` `qwen38-p01` / `qwen38-d23`），除非用户在本次对话里明确要求重启或改启动参数。不要创建或读取 `/home/cursor-agent/.qwen38-restart-token` 来绕过脚本锁。
 - 不要改、停、删 `viknow2-test` / private 相关容器
 - 做完的改动在同一次任务里推进 `main`（Gitea 业务仓和 GitHub 跳板仓）。直接 push 被拒绝时，自己开 PR 并合并，不要等用户说「合」
 - 不要把密钥、密码、license 写进提交

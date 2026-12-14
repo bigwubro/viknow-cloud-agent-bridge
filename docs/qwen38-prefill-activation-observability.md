@@ -61,6 +61,46 @@ Prometheus 侧目前没有官方 histogram 字段；若要上图，可：
 
 适合对齐算子级激活，不适合 7×24 连续观测。
 
+## batch tokens ↔ 显存：两个斜率
+
+你需要的关系一般拆成两项（同一 scheduler step 里 batched tokens = `T`）：
+
+```text
+Δ显存_step ≈ (MiB/1k)_KV × (T/1000) + (MiB/1k)_act × (T/1000) + 噪声
+```
+
+| 分量 | 含义 | 方案 1 能否估计 | 典型可信度 |
+|------|------|----------------|------------|
+| **(MiB/1k)_KV** | 本步写入 KV 池的持久缓存 | **能**，用 `Δ(kv_cache_usage_perc) × KV_cap` | 中等：块对齐会阶梯跳变 |
+| **(MiB/1k)_act** | prefill forward **瞬时激活**尖峰 | **仅在有 headroom 时** | 卡已顶满时 FB 不动 → 斜率测出来是 0 |
+
+### 推荐常数（来自 P 上 `vllm:cache_config_info`，不跑负载）
+
+Prometheus（`:8510`）里：
+
+- `kv_cache_memory_bytes` = `15032385536`（14 GiB，**按 TP rank / GPU** 理解，与脚本 `--kv-cap-gib 14 --num-gpus 2` 一致）
+- `kv_cache_size_tokens` = `1399783`（池满时可存 token 数）
+
+```text
+(MiB/1k)_KV ≈ kv_cache_memory_bytes / kv_cache_size_tokens × 1000 / 2^20
+            ≈ 10.3 MiB / 1k tokens（双卡池合计的持久 KV，不是激活）
+```
+
+这是 **池设计比**，比用单步 `Δkv%×cap` 稳定（后者在块分配时会夸大，例如一次 step 塞 25k token 会整块跳）。
+
+### (MiB/1k)_act 怎么标定（仍不改 vLLM）
+
+1. 选 **有 headroom** 时段：单卡 `memory.used` 明显低于稳态顶（例如重启后、低 KV%、或刚降载）。  
+2. 跑 `observe-prefill-activation.py` + `--calibrate`，看 **dynamic proxy** 斜率。  
+3. 若 ΔFB 全程为 0（现网长期 ~88.5 GiB/卡已顶死），**不能**用方案 1 从 Prometheus 推出激活斜率；需要 **单独 benchmark 窗口**（短时抬负载 + 重启后前几分钟的 CSV），或接受 **解析上界**。
+
+**精度结论（实话）：**
+
+- **KV / 1k tokens**：用上面 **10.3 MiB/1k** 做容量规划，误差主要来自 **fp8 KV + block_size=3200 对齐**，量级可信。  
+- **激活 / 1k tokens**：方案 1 **没有** vLLM 内置真值；在满卡稳态下会 **系统性低估**（激活在 allocator 池里周转，不体现为 `nvidia-smi` 抬升）。要数字就去 **有 headroom 的标定** 或 **一次性埋点/Nsight**。
+
+Grafana 上用现有指标只能画 **相关曲线**（`rate(iteration_tokens_sum)` 与 `FB_USED`），在未满卡时看是否同向；**不要**在满卡时把斜率当激活。
+
 ## 建议顺序
 
 1. **方案 A** 打一轮负载 → 得到「tokens vs FB 峰值」曲线，确认 OOM 前 step 级尖峰。

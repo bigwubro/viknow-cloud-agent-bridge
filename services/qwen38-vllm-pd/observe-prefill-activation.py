@@ -16,11 +16,16 @@ Usage on 236 (host network, qwen38-p01 on :8510):
 
   # Push to a file while load testing:
   python3 observe-prefill-activation.py --gpus 0,1 --duration 600 -o /tmp/prefill-vram.csv
+
+  # After capture, print MiB-per-1k-tokens slopes (activation proxy vs KV split):
+  python3 observe-prefill-activation.py --calibrate /tmp/prefill-vram.csv \
+    --kv-cap-gib 14 --gpus 2
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import math
 import re
 import subprocess
 import sys
@@ -87,6 +92,87 @@ def nvidia_smi_mib(gpus: list[int]) -> dict[int, int]:
     return out
 
 
+def linear_slope(xs: list[float], ys: list[float]) -> tuple[float, float] | None:
+    """Return (slope, intercept) for y = slope*x + intercept."""
+    if len(xs) < 2:
+        return None
+    mx = sum(xs) / len(xs)
+    my = sum(ys) / len(ys)
+    var = sum((x - mx) ** 2 for x in xs)
+    if var <= 0:
+        return None
+    cov = sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=True))
+    slope = cov / var
+    intercept = my - slope * mx
+    return slope, intercept
+
+
+def calibrate_csv(
+    path: str,
+    kv_cap_gib: float,
+    num_gpus: int,
+    min_tokens: int,
+) -> None:
+    """Estimate MiB per 1k batched tokens from a capture CSV."""
+    rows: list[dict[str, str]] = []
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+
+    kv_cap_mib = kv_cap_gib * 1024 * num_gpus
+    xs: list[float] = []
+    y_fb: list[float] = []
+    y_dyn: list[float] = []
+    y_kv: list[float] = []
+    prev_kv: float | None = None
+    prev_fb_max: float | None = None
+
+    for row in rows:
+        t = int(row["tokens_this_step"])
+        if t < min_tokens:
+            prev_kv = float(row["kv_cache_usage_perc"])
+            prev_fb_max = float(row["fb_used_max_mib"])
+            continue
+        kv = float(row["kv_cache_usage_perc"])
+        fb = float(row["fb_used_max_mib"])
+        if prev_kv is not None and prev_fb_max is not None:
+            kv_step_mib = max(0.0, (kv - prev_kv) * kv_cap_mib)
+            fb_step_mib = fb - prev_fb_max
+            dyn_mib = max(0.0, fb_step_mib - kv_step_mib)
+            xs.append(float(t))
+            y_fb.append(fb_step_mib)
+            y_kv.append(kv_step_mib)
+            y_dyn.append(dyn_mib)
+        prev_kv = kv
+        prev_fb_max = fb
+
+    if len(xs) < 3:
+        print(f"Not enough steps with tokens>={min_tokens} (got {len(xs)})", file=sys.stderr)
+        raise SystemExit(1)
+
+    def report(name: str, ys: list[float]) -> None:
+        fit = linear_slope(xs, ys)
+        if not fit:
+            print(f"{name}: cannot fit")
+            return
+        slope, intercept = fit
+        per_1k = slope * 1000.0
+        mean_y = sum(ys) / len(ys)
+        ss_tot = sum((y - mean_y) ** 2 for y in ys)
+        ss_res = sum((y - (slope * x + intercept)) ** 2 for x, y in zip(xs, ys, strict=True))
+        r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan")
+        print(
+            f"{name}: {per_1k:.4f} MiB / 1k batched tokens  "
+            f"(intercept={intercept:.1f} MiB/step, R²={r2:.3f}, n={len(xs)})"
+        )
+
+    print(f"Assumption: KV pool cap = {kv_cap_gib} GiB × {num_gpus} GPUs = {kv_cap_mib:.0f} MiB")
+    print("KV step delta = Δ(kv_cache_usage_perc) × cap; dynamic proxy = ΔFB_sum − KV step delta")
+    print("(Dynamic proxy ≈ activation + allocator noise; KV slope is persistent cache growth.)")
+    report("ΔFB_sum (total step)", y_fb)
+    report("ΔKV (from usage%)", y_kv)
+    report("dynamic proxy (activation-ish)", y_dyn)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--metrics-url", default="http://127.0.0.1:8510/metrics")
@@ -94,10 +180,24 @@ def main() -> int:
     ap.add_argument("--poll-ms", type=int, default=50, help="Poll interval while waiting for step")
     ap.add_argument("--duration", type=float, default=60.0, help="Run seconds (0 = until Ctrl+C)")
     ap.add_argument("-o", "--output", help="CSV path (default: stdout)")
+    ap.add_argument("--calibrate", metavar="CSV", help="Print slopes from a prior capture")
+    ap.add_argument(
+        "--kv-cap-gib",
+        type=float,
+        default=14.0,
+        help="Per-GPU KV byte cap from vllm:cache_config_info kv_cache_memory_bytes",
+    )
+    ap.add_argument("--num-gpus", type=int, default=2, help="TP GPUs on P (default 2)")
+    ap.add_argument("--min-tokens", type=int, default=64, help="Ignore tiny steps in calibration")
     args = ap.parse_args()
     gpus = [int(x) for x in args.gpus.split(",") if x.strip()]
 
+    if args.calibrate:
+        calibrate_csv(args.calibrate, args.kv_cap_gib, args.num_gpus, args.min_tokens)
+        return 0
+
     idle = nvidia_smi_mib(gpus)
+    idle_kv = fetch_vllm(args.metrics_url).kv_cache_usage
     prev = fetch_vllm(args.metrics_url)
     t0 = time.monotonic()
     deadline = t0 + args.duration if args.duration > 0 else float("inf")
@@ -109,13 +209,18 @@ def main() -> int:
         "kv_cache_usage_perc",
         "fb_used_max_mib",
         "fb_used_min_mib",
-        "fb_above_idle_max_mib",
+        "fb_step_delta_mib",
+        "kv_step_delta_mib",
+        "dynamic_proxy_mib",
         "gpus",
     ]
     out_f = open(args.output, "w", newline="") if args.output else sys.stdout
     writer = csv.DictWriter(out_f, fieldnames=fieldnames)
     writer.writeheader()
 
+    kv_cap_mib = args.kv_cap_gib * 1024 * len(gpus)
+    prev_kv_pct: float | None = idle_kv
+    prev_fb_max_sum: int | None = sum(idle.values())
     step_idx = 0
     try:
         while time.monotonic() < deadline:
@@ -141,7 +246,13 @@ def main() -> int:
 
             fb_max_sum = sum(fb_max.get(g, 0) for g in gpus)
             fb_min_sum = sum(fb_min.get(g, 0) for g in gpus)
-            idle_sum = sum(idle.get(g, 0) for g in gpus)
+            fb_step_delta = 0
+            kv_step_delta = 0.0
+            if prev_fb_max_sum is not None:
+                fb_step_delta = fb_max_sum - prev_fb_max_sum
+            if prev_kv_pct is not None:
+                kv_step_delta = max(0.0, (snap.kv_cache_usage - prev_kv_pct) * kv_cap_mib)
+            dynamic_proxy = max(0.0, fb_step_delta - kv_step_delta)
             writer.writerow(
                 {
                     "ts": f"{time.time():.3f}",
@@ -150,10 +261,14 @@ def main() -> int:
                     "kv_cache_usage_perc": f"{snap.kv_cache_usage:.6f}",
                     "fb_used_max_mib": fb_max_sum,
                     "fb_used_min_mib": fb_min_sum,
-                    "fb_above_idle_max_mib": max(0, fb_max_sum - idle_sum),
+                    "fb_step_delta_mib": fb_step_delta,
+                    "kv_step_delta_mib": f"{kv_step_delta:.2f}",
+                    "dynamic_proxy_mib": f"{dynamic_proxy:.2f}",
                     "gpus": args.gpus,
                 }
             )
+            prev_kv_pct = snap.kv_cache_usage
+            prev_fb_max_sum = fb_max_sum
             out_f.flush()
             step_idx += 1
             prev = fetch_vllm(args.metrics_url)

@@ -145,14 +145,16 @@ else
   docker_rm qwen38-d23
 fi
 
-# P: TP2+EP + MTP leaves ~5GiB idle at 18GiB KV / 28k batched → runtime OOM.
-# Cap KV + batched + concurrent prefills; chunk long prompts (threshold applies when >1 req).
-start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.68 \
+# P: KV stays 14GiB. With --kv-cache-memory set, gpu-memory-utilization is only the
+# boot free-memory check; it does not reserve activation headroom.
+# 2026-12-14: util 0.90, max-num-batched-tokens 20000, to measure peak_delta against
+# ~7GiB driver free. Prior runtime OOM was 18GiB KV / ~28k batched with ~5GiB idle.
+start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.90 \
   --kv-cache-memory 15032385536 \
   --scheduling-policy fcfs \
   --max-num-seqs 32 \
   --max-num-active-seqs 16 \
-  --max-num-batched-tokens 12288 \
+  --max-num-batched-tokens 20000 \
   --long-prefill-token-threshold 2048 \
   --long-prefill-token-threshold-adaptive \
   --max-num-queued-reqs 128

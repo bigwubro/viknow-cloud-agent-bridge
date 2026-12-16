@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Qwen3.8 Flash Next FP8 · 1P+1D on GPU 0-3 (TP2+EP each side), vLLM 0.34, NIXL pull.
+# Qwen3.8 Flash Next FP8 · 1P+1D on GPU 0-3 (TP2+EP each side), vLLM 0.35, NIXL pull.
 # All four GPUs visible in both containers for UCX cuda_ipc. Do not force extensible KV:
 # without /dev/nvidia-caps-imex-channels, extensible KV makes same-host NIXL use TCP (~3s/xfer).
 set -euo pipefail
@@ -25,7 +25,7 @@ fi
 unset _expected
 _audit "ALLOWED"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-IMAGE="${VLLM_IMAGE:-vllm/vllm-openai:v0.34.0}"
+IMAGE="${VLLM_IMAGE:-vllm/vllm-openai:v0.35.0}"
 MODEL_DIR="${MODEL_DIR:-/data/weights/Qwen3.8-Flash-Next-FP8}"
 SERVED="${SERVED_MODEL:-Qwen/Qwen3.6-35B-A3B-FP8}"
 # Prefer local sitecustomize (NIXL + forward_activation); fall back to wzh tree on 236.
@@ -54,7 +54,8 @@ COMMON=(
   --kv-cache-dtype fp8
   --max-model-len 156000
   --enable-prefix-caching
-  --mamba-cache-mode align
+  # v0.35 removed --mamba-cache-mode. With prefix caching on, vLLM aligns the
+  # mamba block size to the attention block size (the old "align" behavior).
   --attention-config.indexer_kv_dtype fp8
   --engram-config '{"cpu_offload":true}'
   --speculative-config "${SPEC}"
@@ -104,8 +105,7 @@ start_engine() {
     --device /dev/nvidia-caps/nvidia-cap1 \
     --device /dev/nvidia-caps/nvidia-cap2 \
     -v "${MODEL_DIR}:/model:ro" \
-    -v "${SITE}:/usr/lib/python3.12/sitecustomize.py:ro" \
-    -v "${SITE}:/usr/lib/python3.13/sitecustomize.py:ro" \
+    "${SITE_MOUNTS[@]}" \
     -v "${FORWARD_ACT_PATCH}:/opt/viknow/forward_activation_prometheus.py:ro" \
     "${act_mount[@]}" \
     -e NVIDIA_VISIBLE_DEVICES="${ALL_GPUS}" \
@@ -138,6 +138,19 @@ start_engine() {
   echo "started ${name} port=${port} role=${role} cuda_visible=${cuda_visible} nixl=${nixl_port}"
 }
 
+# v0.35 is Python 3.14 and has no /usr/lib/python3.13. v0.34 has 3.12 and 3.13.
+# Mount sitecustomize only onto lib dirs this image actually has.
+SITE_MOUNTS=()
+for py in 3.12 3.13 3.14; do
+  if docker run --rm --entrypoint test "${IMAGE}" -d "/usr/lib/python${py}"; then
+    SITE_MOUNTS+=(-v "${SITE}:/usr/lib/python${py}/sitecustomize.py:ro")
+  fi
+done
+if [[ ${#SITE_MOUNTS[@]} -eq 0 ]]; then
+  echo "refusing: ${IMAGE} has no /usr/lib/python3.{12,13,14} for sitecustomize" >&2
+  exit 1
+fi
+
 if [[ "${RESTART_P_ONLY:-}" == "1" ]]; then
   docker_rm qwen38-p01
 else
@@ -145,12 +158,12 @@ else
   docker_rm qwen38-d23
 fi
 
-# P: KV stays 14GiB. With --kv-cache-memory set, gpu-memory-utilization is only the
+# P: KV stays 14GiB. With --kv-cache-memory-bytes set, gpu-memory-utilization is only the
 # boot free-memory check; it does not reserve activation headroom.
 # 2026-12-14: util 0.90, max-num-batched-tokens 20000, to measure peak_delta against
 # ~7GiB driver free. Prior runtime OOM was 18GiB KV / ~28k batched with ~5GiB idle.
 start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.90 \
-  --kv-cache-memory 15032385536 \
+  --kv-cache-memory-bytes 15032385536 \
   --scheduling-policy fcfs \
   --max-num-seqs 32 \
   --max-num-active-seqs 16 \
@@ -164,7 +177,7 @@ if [[ "${RESTART_P_ONLY:-}" == "1" ]]; then
 fi
 
 start_engine qwen38-d23 8513 d 5603 "2,3,0,1" 0.92 \
-  --kv-cache-memory 17179869184 \
+  --kv-cache-memory-bytes 17179869184 \
   --max-num-seqs 64 --max-num-batched-tokens 4096
 
 wait_http() {

@@ -1,0 +1,24 @@
+# Append to /home/cursor-agent/services/qwen36-dcgm-gpu0-3/prometheus.yml on 236.
+# Qwen4 x4 replaces vllm_qwen38_tp4. :8500 is now an nginx LB, so scrape each instance
+# directly: /metrics through the LB would land on a different instance every scrape.
+- job_name: vllm_qwen4_x4
+  scrape_interval: 1s
+  scrape_timeout: 950ms
+  metrics_path: /metrics
+  static_configs:
+  - targets: ["127.0.0.1:8511"]
+    labels: {stack: qwen4, service: qwen4-gpu0, replica: gpu0, gpu: "0"}
+  - targets: ["127.0.0.1:8512"]
+    labels: {stack: qwen4, service: qwen4-gpu1, replica: gpu1, gpu: "1"}
+  - targets: ["127.0.0.1:8513"]
+    labels: {stack: qwen4, service: qwen4-gpu2, replica: gpu2, gpu: "2"}
+  - targets: ["127.0.0.1:8514"]
+    labels: {stack: qwen4, service: qwen4-gpu3, replica: gpu3, gpu: "3"}
+
+# LMCache server shared by the four instances. Metrics are on its HTTP port.
+- job_name: lmcache_qwen4
+  scrape_interval: 5s
+  metrics_path: /metrics
+  static_configs:
+  - targets: ["127.0.0.1:8521"]
+    labels: {stack: qwen4, service: qwen4-lmcache}

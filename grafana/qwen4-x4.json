@@ -1,0 +1,1927 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Qwen4-35B-A3B-FP8，GPU0–3 各一个单卡 vLLM 实例（:8511–8514），nginx LB :8500（least_conn），LMCache 共享前缀缓存。job=vllm_qwen4_x4 / lmcache_qwen4。",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "icon": "external link",
+      "title": "Prometheus :9108",
+      "type": "link",
+      "url": "http://36.103.198.236:9108/targets"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": [],
+      "title": "Qwen4 ×4 · LB :8500 总览（4 实例合计）",
+      "type": "row"
+    },
+    {
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 0,
+        "y": 1
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(up{job=\"vllm_qwen4_x4\"})",
+          "refId": "A"
+        }
+      ],
+      "title": "实例 UP（应为 4）",
+      "type": "stat"
+    },
+    {
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 3,
+        "y": 1
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(vllm:num_requests_running{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"})",
+          "refId": "A"
+        }
+      ],
+      "title": "Running",
+      "type": "stat"
+    },
+    {
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "red",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 6,
+        "y": 1
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(vllm:num_requests_waiting{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"})",
+          "refId": "A"
+        }
+      ],
+      "title": "Waiting",
+      "type": "stat"
+    },
+    {
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "orange",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 9,
+        "y": 1
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(vllm:num_requests_waiting_by_reason{job=\"vllm_qwen4_x4\",model_name=\"$model_name\",reason=\"capacity\"})",
+          "refId": "A"
+        }
+      ],
+      "title": "Waiting · capacity",
+      "type": "stat"
+    },
+    {
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "yellow",
+            "mode": "fixed"
+          },
+          "decimals": 2,
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 12,
+        "y": 1
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "avg(vllm:kv_cache_usage_perc{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"})",
+          "refId": "A"
+        }
+      ],
+      "title": "KV %",
+      "type": "stat"
+    },
+    {
+      "id": 7,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "cps"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 15,
+        "y": 1
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(vllm:prompt_tokens_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval]))",
+          "refId": "A"
+        }
+      ],
+      "title": "Prefill tok/s",
+      "type": "stat"
+    },
+    {
+      "id": 8,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "purple",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "cps"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 18,
+        "y": 1
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(vllm:generation_tokens_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval]))",
+          "refId": "A"
+        }
+      ],
+      "title": "Decode tok/s",
+      "type": "stat"
+    },
+    {
+      "id": 9,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "decimals": 2,
+          "unit": "reqps"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 1
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(vllm:request_success_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval]))",
+          "refId": "A"
+        }
+      ],
+      "title": "成功 QPS",
+      "type": "stat"
+    },
+    {
+      "id": 10,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "panels": [],
+      "title": "Prefill（左）　Decode（右）　4 实例合计",
+      "type": "row"
+    },
+    {
+      "id": 11,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "description": "预填充吞吐：vllm:prompt_tokens_total。前缀命中比例在下面 P prefix hit。",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 12,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "cps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(vllm:prompt_tokens_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval]))",
+          "legendFormat": "prefill tok/s",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "P prefill tok/s",
+      "type": "timeseries"
+    },
+    {
+      "id": 12,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "description": "出词吞吐。MTP 接受的 token 也算在 generation_tokens 里。",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 12,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "cps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(vllm:generation_tokens_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval]))",
+          "legendFormat": "decode tok/s",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "D decode tok/s",
+      "type": "timeseries"
+    },
+    {
+      "id": 13,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "description": "排队 + 预填充墙钟 + TTFT。TTFT 主要是 prefill 完成到第一个 token。",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 14
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "((sum(rate(vllm:request_queue_time_seconds_sum{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:request_queue_time_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)) and on() (sum(increase(vllm:request_queue_time_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) > 0.5))",
+          "legendFormat": "queue avg",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "((sum(rate(vllm:request_prefill_time_seconds_sum{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:request_prefill_time_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)) and on() (sum(increase(vllm:request_prefill_time_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) > 0.5))",
+          "legendFormat": "prefill avg",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "((sum(rate(vllm:time_to_first_token_seconds_sum{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:time_to_first_token_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)) and on() (sum(increase(vllm:time_to_first_token_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) > 0.5))",
+          "legendFormat": "TTFT avg",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(vllm:time_to_first_token_seconds_bucket{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval]))) and on() (sum(increase(vllm:time_to_first_token_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) > 8)",
+          "legendFormat": "TTFT p95",
+          "range": true,
+          "refId": "D"
+        }
+      ],
+      "title": "P 排队 / Prefill / TTFT",
+      "type": "timeseries"
+    },
+    {
+      "id": 14,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "description": "出词墙钟、token 间隔、每输出 token 耗时。",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 14
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "((sum(rate(vllm:request_decode_time_seconds_sum{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:request_decode_time_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)) and on() (sum(increase(vllm:request_decode_time_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) > 0.5))",
+          "legendFormat": "decode avg",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "((sum(rate(vllm:inter_token_latency_seconds_sum{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:inter_token_latency_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)) and on() (sum(increase(vllm:inter_token_latency_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) > 0.5))",
+          "legendFormat": "ITL avg",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "((sum(rate(vllm:request_time_per_output_token_seconds_sum{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:request_time_per_output_token_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)) and on() (sum(increase(vllm:request_time_per_output_token_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) > 0.5))",
+          "legendFormat": "TPOT avg",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "D Decode / ITL / TPOT",
+      "type": "timeseries"
+    },
+    {
+      "id": 15,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "description": "每请求 prompt 长度（完成请求的均值）和 prefix hit。",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "prefix hit"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "max",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(vllm:request_prompt_tokens_sum{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:request_prompt_tokens_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)",
+          "legendFormat": "prompt tokens / req",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(vllm:request_prefill_kv_computed_tokens_sum{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:request_prefill_kv_computed_tokens_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)",
+          "legendFormat": "KV computed / req",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(vllm:prefix_cache_hits_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:prefix_cache_queries_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)",
+          "legendFormat": "prefix hit",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "P prompt 长度 / KV computed / prefix hit",
+      "type": "timeseries"
+    },
+    {
+      "id": 16,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "description": "MTP 接受率、每请求生成长度。",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MTP accept"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "max",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(vllm:request_generation_tokens_sum{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:request_generation_tokens_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)",
+          "legendFormat": "gen tokens / req",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:spec_decode_num_draft_tokens_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)",
+          "legendFormat": "MTP accept",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "D 生成长度 / MTP 接受率",
+      "type": "timeseries"
+    },
+    {
+      "id": 20,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "panels": [],
+      "title": "调度 · KV · 抢占",
+      "type": "row"
+    },
+    {
+      "id": 21,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^QPS"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "unit",
+                "value": "reqps"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    8,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 31
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(max_over_time(vllm:num_requests_running{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[3s]))",
+          "legendFormat": "running",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(max_over_time(vllm:num_requests_waiting{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[3s]))",
+          "legendFormat": "waiting",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(max_over_time(vllm:num_requests_waiting_by_reason{job=\"vllm_qwen4_x4\",model_name=\"$model_name\",reason=\"capacity\"}[3s]))",
+          "legendFormat": "capacity",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(max_over_time(vllm:num_requests_waiting_by_reason{job=\"vllm_qwen4_x4\",model_name=\"$model_name\",reason=\"deferred\"}[3s]))",
+          "legendFormat": "deferred",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(vllm:request_success_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval]))",
+          "legendFormat": "QPS",
+          "refId": "E"
+        }
+      ],
+      "title": "调度（running / waiting，4 实例合计）",
+      "type": "timeseries"
+    },
+    {
+      "id": 22,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "max": 1,
+          "min": 0,
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 31
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "vllm:kv_cache_usage_perc{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}",
+          "legendFormat": "KV {{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "KV 占用",
+      "type": "timeseries"
+    },
+    {
+      "id": 23,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 39
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(vllm:num_preemptions_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[1m])) * 60",
+          "legendFormat": "preempt / min",
+          "refId": "A"
+        }
+      ],
+      "title": "抢占 / min",
+      "type": "timeseries"
+    },
+    {
+      "id": 24,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 39
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(vllm:e2e_request_latency_seconds_sum{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:e2e_request_latency_seconds_count{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)",
+          "legendFormat": "E2E avg",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(vllm:e2e_request_latency_seconds_bucket{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])))",
+          "legendFormat": "E2E p95",
+          "refId": "B"
+        }
+      ],
+      "title": "E2E（整请求，含 prefill+decode）",
+      "type": "timeseries"
+    },
+    {
+      "id": 50,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 47
+      },
+      "panels": [],
+      "title": "每实例 · LB 均衡（least_conn）",
+      "type": "row"
+    },
+    {
+      "id": 51,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 48
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "max_over_time(vllm:num_requests_running{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[3s])",
+          "legendFormat": "{{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "每实例 running",
+      "type": "timeseries"
+    },
+    {
+      "id": 52,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 48
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "max_over_time(vllm:num_requests_waiting{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[3s])",
+          "legendFormat": "{{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "每实例 waiting",
+      "type": "timeseries"
+    },
+    {
+      "id": 53,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 56
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum by (replica) (rate(vllm:request_success_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval]))",
+          "legendFormat": "{{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "每实例 成功 QPS",
+      "type": "timeseries"
+    },
+    {
+      "id": 54,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 56
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, replica) (rate(vllm:time_to_first_token_seconds_bucket{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])))",
+          "legendFormat": "{{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "每实例 TTFT p95",
+      "type": "timeseries"
+    },
+    {
+      "id": 60,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 64
+      },
+      "panels": [],
+      "title": "LMCache · 4 实例共享前缀缓存",
+      "type": "row"
+    },
+    {
+      "id": 61,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 65
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(vllm:prefix_cache_hits_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:prefix_cache_queries_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)",
+          "legendFormat": "本卡 prefix hit",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(vllm:external_prefix_cache_hits_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:external_prefix_cache_queries_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval])), 1e-9)",
+          "legendFormat": "LMCache hit",
+          "refId": "B"
+        }
+      ],
+      "title": "前缀命中率（本卡 / 经 LMCache）",
+      "type": "timeseries"
+    },
+    {
+      "id": 62,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 65
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum by (replica) (rate(vllm:external_prefix_cache_hits_total{job=\"vllm_qwen4_x4\",model_name=\"$model_name\"}[$__rate_interval]))",
+          "legendFormat": "{{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "LMCache 命中 token/s（按实例）",
+      "type": "timeseries"
+    },
+    {
+      "id": 63,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 73
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "lmcache_mp_l1_memory_usage_bytes{job=\"lmcache_qwen4\"}",
+          "legendFormat": "L1 used",
+          "refId": "A"
+        }
+      ],
+      "title": "LMCache 内存池占用",
+      "type": "timeseries"
+    },
+    {
+      "id": 64,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 73
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(lmcache_mp_num_finished_stores_total{job=\"lmcache_qwen4\"}[$__rate_interval]))",
+          "legendFormat": "store/s",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(lmcache_mp_num_finished_retrieves_total{job=\"lmcache_qwen4\"}[$__rate_interval]))",
+          "legendFormat": "retrieve/s",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "sum(rate(lmcache_mp_lookups_requests_total{job=\"lmcache_qwen4\"}[$__rate_interval]))",
+          "legendFormat": "lookup/s",
+          "refId": "C"
+        }
+      ],
+      "title": "LMCache 存 / 取 次数每秒",
+      "type": "timeseries"
+    },
+    {
+      "id": 30,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 81
+      },
+      "panels": [],
+      "title": "硬件 GPU0–3",
+      "type": "row"
+    },
+    {
+      "id": 31,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "mbytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 82
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "DCGM_FI_DEV_FB_USED{job=\"dcgm_qwen36_gpu0_3\"}",
+          "legendFormat": "gpu {{gpu}} used",
+          "refId": "A"
+        }
+      ],
+      "title": "FB Used",
+      "type": "timeseries"
+    },
+    {
+      "id": 32,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "mbytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 82
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "DCGM_FI_DEV_FB_FREE{job=\"dcgm_qwen36_gpu0_3\"}",
+          "legendFormat": "gpu {{gpu}} free",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "1024",
+          "legendFormat": "1GiB",
+          "refId": "B"
+        }
+      ],
+      "title": "FB Free",
+      "type": "timeseries"
+    },
+    {
+      "id": 33,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "max": 100,
+          "min": 0,
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 90
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "DCGM_FI_DEV_GPU_UTIL{job=\"dcgm_qwen36_gpu0_3\"}",
+          "legendFormat": "gpu {{gpu}}",
+          "refId": "A"
+        }
+      ],
+      "title": "GPU Util %",
+      "type": "timeseries"
+    },
+    {
+      "id": 34,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "efxtwpht5answc"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "watt",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 90
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "efxtwpht5answc"
+          },
+          "expr": "DCGM_FI_DEV_POWER_USAGE{job=\"dcgm_qwen36_gpu0_3\"}",
+          "legendFormat": "gpu {{gpu}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Power W",
+      "type": "timeseries"
+    },
+    {
+      "id": 40,
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 98
+      },
+      "options": {
+        "content": "**4 个独立单卡实例**（容器 `qwen4-gpu0..3`，端口 `:8511..8514`，GPU0–3 各一个），前面 nginx `qwen4-lb` 听 `:8500`，`least_conn` 均分。对外模型名仍是 `Qwen/Qwen3.6-35B-A3B-FP8`。Prometheus `job=vllm_qwen4_x4`（直接抓 4 个实例），LMCache `job=lmcache_qwen4`（`:8521/metrics`）。\n\n- 总览、Prefill、Decode 是 4 实例合计；“每实例”一行看 LB 是否均衡。\n- 前缀缓存按 **2176 token 一块** 命中，短于一块的请求不会查 LMCache。\n- 每实例 max-num-seqs **16**，batched-tokens **16384**，max-model-len **156000**，`--scheduling-policy priority`，默认关思考。DCGM `dcgm_qwen36_gpu0_3`（GPU0–3）。",
+        "mode": "markdown"
+      },
+      "title": "口径",
+      "type": "text"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": [
+    "qwen4",
+    "vllm",
+    "lmcache"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "prometheus-qwen36",
+          "value": "efxtwpht5answc"
+        },
+        "hide": 2,
+        "name": "DS_PROMETHEUS",
+        "query": "prometheus",
+        "type": "datasource"
+      },
+      {
+        "current": {
+          "text": "Qwen/Qwen3.6-35B-A3B-FP8",
+          "value": "Qwen/Qwen3.6-35B-A3B-FP8"
+        },
+        "hide": 2,
+        "name": "model_name",
+        "query": "Qwen/Qwen3.6-35B-A3B-FP8",
+        "skipUrlSync": true,
+        "type": "constant"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "vLLM · Qwen4-35B-A3B · 4 实例 + LMCache",
+  "uid": "vllm-qwen4-x4",
+  "version": 1
+}

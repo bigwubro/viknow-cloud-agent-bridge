@@ -14,11 +14,3 @@
     labels: {stack: qwen4, service: qwen4-gpu2, replica: gpu2, gpu: "2"}
   - targets: ["127.0.0.1:8514"]
     labels: {stack: qwen4, service: qwen4-gpu3, replica: gpu3, gpu: "3"}
-
-# LMCache server shared by the four instances. Metrics are on its HTTP port.
-- job_name: lmcache_qwen4
-  scrape_interval: 5s
-  metrics_path: /metrics
-  static_configs:
-  - targets: ["127.0.0.1:8521"]
-    labels: {stack: qwen4, service: qwen4-lmcache}

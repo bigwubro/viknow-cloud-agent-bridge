@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Qwen4-35B-A3B-FP8 on GPU 0-3: four independent single-GPU vLLM instances behind an
-# nginx least_conn LB on :8500, sharing one prefix cache through an LMCache server.
+# nginx least_conn LB on :8500. Each instance keeps its own prefix cache.
 # Replaces qwen38-tp4. The LB keeps the port and the served model name clients already use.
 #
-#   run-qwen4-x4.sh up              stop the old :8500 stack, start lmcache + 4 instances + LB
+#   run-qwen4-x4.sh up              stop the old :8500 stack, start 4 instances + LB
 #   run-qwen4-x4.sh down            stop the whole Qwen4 stack
 #   run-qwen4-x4.sh instance <gpu>  drain one instance at the LB, restart it, put it back
 #   run-qwen4-x4.sh restart         stop all four instances and start them together
 #   run-qwen4-x4.sh lb              (re)start only the LB
-#   run-qwen4-x4.sh lmcache         (re)start only the LMCache server
 #   run-qwen4-x4.sh warmup          compile the per-instance JIT kernels the first requests would hit
 #   run-qwen4-x4.sh status
 #
-# LMCACHE=0 starts the instances without the shared cache (plain local prefix caching).
+# The shared LMCache server is not part of this deploy: it pinned 128 GiB and the
+# hit rate did not justify it. up/down/restart remove a leftover qwen4-lmcache container.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -25,7 +25,7 @@ PREFIX="${NAME_PREFIX:-qwen4}"
 GPUS="${GPUS:-0 1 2 3}"
 LB_PORT="${LB_PORT:-8500}"
 BASE_PORT="${BASE_PORT:-8511}"
-LMCACHE="${LMCACHE:-1}"
+LMCACHE="${LMCACHE:-0}"
 LMCACHE_PORT="${LMCACHE_PORT:-8520}"
 LMCACHE_HTTP_PORT="${LMCACHE_HTTP_PORT:-8521}"
 LMCACHE_L1_GB="${LMCACHE_L1_GB:-128}"
@@ -413,6 +413,9 @@ case "${1:-}" in
     ;;
   restart)
     echo "restarting ${GPU_LIST[*]/#/${PREFIX}-gpu} together; :${LB_PORT} fails until they are back"
+    if [[ "${LMCACHE}" != "1" ]]; then
+      docker rm -f "${PREFIX}-lmcache" >/dev/null 2>&1 || true
+    fi
     pids=()
     for gpu in "${GPU_LIST[@]}"; do
       start_instance "${gpu}" &
@@ -455,9 +458,6 @@ case "${1:-}" in
     ;;
   lb)
     start_lb
-    ;;
-  lmcache)
-    start_lmcache
     ;;
   warmup)
     warmup "${GPU_LIST[@]}"

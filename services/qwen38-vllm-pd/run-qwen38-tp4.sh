@@ -90,8 +90,7 @@ docker run -d \
   --max-num-seqs 32 \
   --max-num-batched-tokens 16384 \
   --long-prefill-token-threshold 2048 \
-  --long-prefill-token-threshold-adaptive \
-  --max-num-queued-reqs 64
+  --long-prefill-token-threshold-adaptive
 
 echo "waiting for http://127.0.0.1:${PORT}/v1/models"
 n=0

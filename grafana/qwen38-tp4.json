@@ -300,7 +300,7 @@
       "id": 40,
       "gridPos": { "h": 3, "w": 24, "x": 0, "y": 64 },
       "options": {
-        "content": "统一引擎 **TP4+EP**，容器 `qwen38-tp4` 听 `:8500`。Prometheus `job=vllm_qwen38_tp4`。\n\n- **左 Prefill**：`prompt_tokens` / `request_prefill_time` / TTFT / prefix。\n- **右 Decode**：`generation_tokens` / `request_decode_time` / ITL / MTP。\n- 不是 1P1D 拆卡，没有 NIXL。max-num-seqs **32**，batched-tokens **16384**，max-model-len **156000**。DCGM `dcgm_qwen36_gpu0_3`（GPU0–3）。",
+        "content": "统一引擎 **TP4+EP**，容器 `qwen38-tp4` 听 `:8500`。Prometheus `job=vllm_qwen38_tp4`。\n\n- **左 Prefill**：`prompt_tokens` / `request_prefill_time` / TTFT / prefix。\n- **右 Decode**：`generation_tokens` / `request_decode_time` / ITL / MTP。\n- 不是 1P1D 拆卡，没有 NIXL。max-num-seqs **32**，batched-tokens **16384**，max-model-len **156000**。未设 `max-num-queued-reqs`（默认 None，满 seqs 在引擎内排队，不立刻 503）。DCGM `dcgm_qwen36_gpu0_3`（GPU0–3）。",
         "mode": "markdown"
       },
       "title": "口径",
@@ -320,5 +320,5 @@
   "timezone": "browser",
   "title": "vLLM · Qwen3.8-Flash-Next · TP4",
   "uid": "vllm-qwen38-tp4",
-  "version": 3
+  "version": 4
 }

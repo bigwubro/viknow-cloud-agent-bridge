@@ -93,19 +93,15 @@
     {
       "id": 11,
       "datasource": { "type": "prometheus", "uid": "efxtwpht5answc" },
-      "description": "预填充吞吐。local_compute 是真算的 prompt token；cached 是前缀命中没重算的。",
+      "description": "预填充吞吐：vllm:prompt_tokens_total。前缀命中比例在下面 P prefix hit。",
       "fieldConfig": {
         "defaults": { "custom": { "drawStyle": "line", "fillOpacity": 12, "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls": true }, "min": 0, "unit": "cps" },
-        "overrides": [
-          { "matcher": { "id": "byName", "options": "cached" }, "properties": [{ "id": "color", "value": { "fixedColor": "semi-dark-green", "mode": "fixed" } }, { "id": "custom.fillOpacity", "value": 6 }] }
-        ]
+        "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
       "options": { "legend": { "calcs": ["mean", "max", "lastNotNull"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
       "targets": [
-        { "datasource": { "type": "prometheus", "uid": "efxtwpht5answc" }, "editorMode": "code", "expr": "sum(rate(vllm:prompt_tokens_total{job=\"vllm_qwen38_tp4\",model_name=\"$model_name\"}[$__rate_interval]))", "legendFormat": "prefill tok/s", "range": true, "refId": "A" },
-        { "datasource": { "type": "prometheus", "uid": "efxtwpht5answc" }, "editorMode": "code", "expr": "sum(rate(vllm:prompt_tokens_by_source_total{job=\"vllm_qwen38_tp4\",model_name=\"$model_name\",source=\"local_compute\"}[$__rate_interval]))", "legendFormat": "local compute", "range": true, "refId": "B" },
-        { "datasource": { "type": "prometheus", "uid": "efxtwpht5answc" }, "editorMode": "code", "expr": "sum(rate(vllm:prompt_tokens_cached_total{job=\"vllm_qwen38_tp4\",model_name=\"$model_name\"}[$__rate_interval]))", "legendFormat": "cached", "range": true, "refId": "C" }
+        { "datasource": { "type": "prometheus", "uid": "efxtwpht5answc" }, "editorMode": "code", "expr": "sum(rate(vllm:prompt_tokens_total{job=\"vllm_qwen38_tp4\",model_name=\"$model_name\"}[$__rate_interval]))", "legendFormat": "prefill tok/s", "range": true, "refId": "A" }
       ],
       "title": "P prefill tok/s",
       "type": "timeseries"
@@ -324,5 +320,5 @@
   "timezone": "browser",
   "title": "vLLM · Qwen3.8-Flash-Next · TP4",
   "uid": "vllm-qwen38-tp4",
-  "version": 2
+  "version": 3
 }

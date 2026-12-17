@@ -27,8 +27,10 @@ for py in 3.12 3.13 3.14; do
   fi
 done
 
-echo "stopping 1P1D, isolated TP2, and :${PORT} proxy"
+echo "stopping 1P1D, isolated TP2, the Qwen4 x4 stack, and :${PORT} proxy"
 docker rm -f qwen38-p01 qwen38-d23 v07-q38-isolated "${NAME}" 2>/dev/null || true
+# qwen4-lb restarts itself unless removed, and would take :${PORT} back.
+docker rm -f qwen4-lb qwen4-gpu0 qwen4-gpu1 qwen4-gpu2 qwen4-gpu3 qwen4-lmcache 2>/dev/null || true
 # pd_pair_proxy holds :8500 for 1P1D
 if command -v fuser >/dev/null 2>&1; then
   fuser -k "${PORT}/tcp" 2>/dev/null || true

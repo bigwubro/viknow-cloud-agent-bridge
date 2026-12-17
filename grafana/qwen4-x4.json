@@ -1877,7 +1877,7 @@
         "y": 98
       },
       "options": {
-        "content": "**4 个独立单卡实例**（容器 `qwen4-gpu0..3`，端口 `:8511..8514`，GPU0–3 各一个），前面 nginx `qwen4-lb` 听 `:8500`，`least_conn` 均分。对外模型名仍是 `Qwen/Qwen3.6-35B-A3B-FP8`。Prometheus `job=vllm_qwen4_x4`（直接抓 4 个实例），LMCache `job=lmcache_qwen4`（`:8521/metrics`）。\n\n- 总览、Prefill、Decode 是 4 实例合计；“每实例”一行看 LB 是否均衡。\n- 前缀缓存按 **2176 token 一块** 命中，短于一块的请求不会查 LMCache。\n- 每实例 max-num-seqs **16**，batched-tokens **16384**，max-model-len **156000**，`--scheduling-policy priority`，默认关思考。DCGM `dcgm_qwen36_gpu0_3`（GPU0–3）。",
+        "content": "**4 个独立单卡实例**（容器 `qwen4-gpu0..3`，端口 `:8511..8514`，GPU0–3 各一个），前面 nginx `qwen4-lb` 听 `:8500`，`least_conn` 均分。对外模型名仍是 `Qwen/Qwen3.6-35B-A3B-FP8`。Prometheus `job=vllm_qwen4_x4`（直接抓 4 个实例），LMCache `job=lmcache_qwen4`（`:8521/metrics`）。\n\n- 总览、Prefill、Decode 是 4 实例合计；“每实例”一行看 LB 是否均衡。\n- 前缀缓存按 **2176 token 一块** 命中，短于一块的请求不会查 LMCache。\n- 每实例 max-num-seqs **32**，batched-tokens **32768**，max-model-len **156000**，`--scheduling-policy priority`，默认关思考。DCGM `dcgm_qwen36_gpu0_3`（GPU0–3）。",
         "mode": "markdown"
       },
       "title": "口径",

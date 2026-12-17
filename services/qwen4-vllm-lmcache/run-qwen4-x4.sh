@@ -6,6 +6,7 @@
 #   run-qwen4-x4.sh up              stop the old :8500 stack, start lmcache + 4 instances + LB
 #   run-qwen4-x4.sh down            stop the whole Qwen4 stack
 #   run-qwen4-x4.sh instance <gpu>  drain one instance at the LB, restart it, put it back
+#   run-qwen4-x4.sh restart         stop all four instances and start them together
 #   run-qwen4-x4.sh lb              (re)start only the LB
 #   run-qwen4-x4.sh lmcache         (re)start only the LMCache server
 #   run-qwen4-x4.sh warmup          compile the per-instance JIT kernels the first requests would hit
@@ -28,8 +29,12 @@ LMCACHE="${LMCACHE:-1}"
 LMCACHE_PORT="${LMCACHE_PORT:-8520}"
 LMCACHE_HTTP_PORT="${LMCACHE_HTTP_PORT:-8521}"
 LMCACHE_L1_GB="${LMCACHE_L1_GB:-128}"
-MAX_NUM_SEQS="${MAX_NUM_SEQS:-16}"
-MAX_BATCHED_TOKENS="${MAX_BATCHED_TOKENS:-16384}"
+# 32 matches the old TP4 engine cap. KV holds about 27 full 156k sequences,
+# and the scheduler queues on KV past that. 32768 batched tokens doubles the
+# profiled 1.7 GiB activation at 16384, so it costs a few GiB of KV and halves
+# the chunks of a 156k prefill.
+MAX_NUM_SEQS="${MAX_NUM_SEQS:-32}"
+MAX_BATCHED_TOKENS="${MAX_BATCHED_TOKENS:-32768}"
 MAX_MODEL_LEN="${MAX_MODEL_LEN:-156000}"
 GPU_MEM_UTIL="${GPU_MEM_UTIL:-0.88}"
 CACHE_DIR="${CACHE_DIR:-${DIR}/cache}"
@@ -406,6 +411,33 @@ case "${1:-}" in
   down)
     down
     ;;
+  restart)
+    echo "restarting ${GPU_LIST[*]/#/${PREFIX}-gpu} together; :${LB_PORT} fails until they are back"
+    pids=()
+    for gpu in "${GPU_LIST[@]}"; do
+      start_instance "${gpu}" &
+      pids+=("$!")
+    done
+    rc=0
+    for pid in "${pids[@]}"; do
+      wait "${pid}" || rc=1
+    done
+    if ((rc != 0)); then
+      echo "one or more instances failed to start" >&2
+      exit 1
+    fi
+    wait_instances "${GPU_LIST[@]}"
+    if lb_running; then
+      lb_reload
+      echo "all instances are back in the LB"
+    fi
+    if [[ "${LMCACHE}" == "1" ]]; then
+      for gpu in "${GPU_LIST[@]}"; do
+        warmup "${gpu}" &
+      done
+      wait || echo "warmup failed, the instances are still serving" >&2
+    fi
+    ;;
   instance)
     port_of "${2:?usage: $0 instance <gpu>}" >/dev/null
     if lb_running; then
@@ -434,7 +466,7 @@ case "${1:-}" in
     status
     ;;
   *)
-    sed -n '2,15p' "${BASH_SOURCE[0]}" >&2
+    sed -n '2,16p' "${BASH_SOURCE[0]}" >&2
     exit 2
     ;;
 esac

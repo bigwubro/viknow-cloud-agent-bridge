@@ -61,7 +61,9 @@ COMMON=(
   --speculative-config "${SPEC}"
   --enable-auto-tool-choice
   --tool-call-parser qwen3_coder
-  --async-scheduling
+  # Async scheduling overlaps the next MTP step with the previous output copy.
+  # D died in that copy's synchronize (CUDA illegal address, spec tokens still -1).
+  --no-async-scheduling
   --reasoning-parser qwen3
   --default-chat-template-kwargs '{"enable_thinking":false}'
   --log-error-stack
@@ -158,16 +160,17 @@ else
   docker_rm qwen38-d23
 fi
 
-# P: KV stays 14GiB. With --kv-cache-memory-bytes set, gpu-memory-utilization is only the
-# boot free-memory check; it does not reserve activation headroom.
-# 2026-12-14: util 0.90, max-num-batched-tokens 20000, to measure peak_delta against
-# ~7GiB driver free. Prior runtime OOM was 18GiB KV / ~28k batched with ~5GiB idle.
+# P: KV stays 14GiB so 64 running seqs can stay resident. With
+# --kv-cache-memory-bytes set, gpu-memory-utilization is only the boot
+# free-memory check; it does not reserve activation headroom.
+# Batch 32000 comes out of the ~7GiB driver free. If the startup max-batch
+# probe OOMs, drop this to 28000. Do not set --max-num-active-seqs: unset
+# means the running cap is max-num-seqs.
 start_engine qwen38-p01 8510 p 5600 "0,1,2,3" 0.90 \
   --kv-cache-memory-bytes 15032385536 \
   --scheduling-policy fcfs \
-  --max-num-seqs 32 \
-  --max-num-active-seqs 16 \
-  --max-num-batched-tokens 20000 \
+  --max-num-seqs 64 \
+  --max-num-batched-tokens 32000 \
   --long-prefill-token-threshold 2048 \
   --long-prefill-token-threshold-adaptive \
   --max-num-queued-reqs 128
@@ -177,7 +180,7 @@ if [[ "${RESTART_P_ONLY:-}" == "1" ]]; then
 fi
 
 start_engine qwen38-d23 8513 d 5603 "2,3,0,1" 0.92 \
-  --kv-cache-memory-bytes 17179869184 \
+  --kv-cache-memory-bytes 21474836480 \
   --max-num-seqs 64 --max-num-batched-tokens 4096
 
 wait_http() {

@@ -1,0 +1,12 @@
+# Append to /home/cursor-agent/services/qwen36-dcgm-gpu0-3/prometheus.yml on 236, then restart prometheus-qwen36-sidecar.
+- job_name: vllm_mineru_8504
+  scrape_interval: 1s
+  scrape_timeout: 950ms
+  metrics_path: /metrics
+  static_configs:
+  - targets: ["127.0.0.1:8504"]
+    labels:
+      stack: embed
+      service: vllm-mineru
+      role: unified
+      model: mineru

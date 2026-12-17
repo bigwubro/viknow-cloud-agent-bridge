@@ -1,0 +1,10 @@
+# Replace vllm_qwen38_1p1d (8510/8513) in prometheus.yml on 236.
+# :8500 is Qwen38 TP4 only — comment out leftover vllm_qwen36 / vllm_ds41_flash
+# jobs that still point at 127.0.0.1:8500 so they do not double-label the same metrics.
+- job_name: vllm_qwen38_tp4
+  scrape_interval: 1s
+  scrape_timeout: 950ms
+  metrics_path: /metrics
+  static_configs:
+  - targets: ["127.0.0.1:8500"]
+    labels: {stack: qwen38, service: qwen38-tp4, role: unified}
